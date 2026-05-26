@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>ВЗЛЁТ — Приложение</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;900&family=Martian+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+:root{--black:#080808;--white:#f0ede6;--accent:#e8ff00;--grey:#1a1a1a;--grey2:#242424;--dim:#555;--green:#44ff88;--red:#ff4444;}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;background:var(--black);color:var(--white);font-family:'Martian Mono',monospace;overflow:hidden;}
+
+/* ===================== SPLASH ===================== */
+#splash{position:fixed;inset:0;background:var(--black);z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:40px;}
+.splash-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(232,255,0,0.02) 1px,transparent 1px),linear-gradient(90deg,rgba(232,255,0,0.02) 1px,transparent 1px);background-size:48px 48px;}
+.splash-glow{position:absolute;width:400px;height:400px;background:radial-gradient(circle,rgba(232,255,0,0.08) 0%,transparent 70%);top:50%;left:50%;transform:translate(-50%,-50%);}
+.splash-logo{font-family:'Unbounded',sans-serif;font-weight:900;font-size:clamp(48px,10vw,96px);letter-spacing:-0.03em;color:var(--white);position:relative;z-index:1;line-height:1;margin-bottom:8px;}
+.splash-logo span{color:var(--accent);}
+.splash-tag{font-size:10px;letter-spacing:0.3em;color:var(--dim);text-transform:uppercase;margin-bottom:64px;position:relative;z-index:1;}
+.splash-btn{background:var(--accent);color:var(--black);padding:18px 56px;font-family:'Unbounded',sans-serif;font-weight:900;font-size:14px;letter-spacing:0.05em;text-transform:uppercase;border:none;cursor:pointer;position:relative;z-index:1;transition:transform 0.15s;}
+.splash-btn:active{transform:scale(0.96);}
+.splash-btn::after{content:'';position:absolute;inset:0;background:rgba(255,255,255,0.2);transform:translateX(-100%) skewX(-15deg);}
+.splash-btn:hover::after{animation:shimmer 0.5s forwards;}
+@keyframes shimmer{to{transform:translateX(200%) skewX(-15deg)}}
+.splash-version{position:absolute;bottom:24px;font-size:9px;color:var(--dim);letter-spacing:0.2em;z-index:1;}
+@keyframes fadeOut{to{opacity:0;pointer-events:none}}
+
+/* ===================== APP SHELL ===================== */
+.app{display:grid;grid-template-rows:auto 1fr auto;height:100vh;max-width:430px;margin:0 auto;position:relative;opacity:0;transition:opacity 0.4s;}
+.app.visible{opacity:1;}
+
+/* TOPBAR */
+.topbar{background:rgba(8,8,8,0.98);border-bottom:1px solid rgba(232,255,0,0.1);padding:14px 20px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:50;backdrop-filter:blur(10px);}
+.topbar-left{display:flex;align-items:center;gap:12px;}
+.back-btn{background:none;border:none;color:var(--dim);font-size:18px;cursor:pointer;padding:4px;display:none;}
+.back-btn.show{display:block;}
+.topbar-logo{font-family:'Unbounded',sans-serif;font-weight:900;font-size:18px;letter-spacing:-0.02em;}
+.topbar-logo span{color:var(--accent);}
+.topbar-title{font-family:'Unbounded',sans-serif;font-weight:700;font-size:15px;display:none;}
+.topbar-right{display:flex;align-items:center;gap:10px;}
+.conn-pill{display:flex;align-items:center;gap:5px;background:rgba(68,255,136,0.08);border:1px solid rgba(68,255,136,0.2);padding:5px 10px;}
+.conn-dot{width:5px;height:5px;border-radius:50%;background:var(--green);animation:blink 2s infinite;}
+.conn-txt{font-size:8px;letter-spacing:0.1em;color:var(--green);text-transform:uppercase;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+.avatar-btn{width:30px;height:30px;background:var(--grey2);border-radius:50%;border:1px solid rgba(232,255,0,0.15);font-size:13px;display:flex;align-items:center;justify-content:center;cursor:pointer;border-style:solid;}
+
+/* CONTENT */
+.content{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;position:relative;}
+
+/* SCREENS */
+.screen{display:none;min-height:100%;}
+.screen.active{display:block;}
+.screen-enter{animation:slideIn 0.3s ease both;}
+.screen-back{animation:slideBack 0.3s ease both;}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes slideBack{from{transform:translateX(-30%);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* BOTTOM NAV */
+.bottom-nav{background:rgba(8,8,8,0.98);border-top:1px solid rgba(255,255,255,0.05);display:grid;grid-template-columns:repeat(5,1fr);}
+.nav-btn{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 4px;cursor:pointer;background:none;border:none;transition:all 0.2s;}
+.nav-btn.active .nav-ico{filter:none;}
+.nav-btn.active .nav-lbl{color:var(--accent);}
+.nav-ico{font-size:19px;filter:grayscale(1) opacity(0.4);}
+.nav-lbl{font-size:8px;letter-spacing:0.08em;color:var(--dim);text-transform:uppercase;font-family:'Martian Mono',monospace;}
+
+/* ===================== HOME ===================== */
+.home-hero{padding:28px 20px 20px;border-bottom:1px solid rgba(255,255,255,0.05);}
+.home-greeting{font-size:10px;letter-spacing:0.2em;color:var(--dim);text-transform:uppercase;margin-bottom:6px;}
+.home-title{font-family:'Unbounded',sans-serif;font-weight:900;font-size:24px;letter-spacing:-0.02em;margin-bottom:16px;}
+.home-title span{color:var(--accent);}
+.tele-row{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:rgba(255,255,255,0.04);}
+.tele-cell{background:var(--grey);padding:12px;text-align:center;}
+.tele-lbl{font-size:7px;letter-spacing:0.2em;color:var(--dim);text-transform:uppercase;display:block;margin-bottom:3px;}
+.tele-val{font-family:'Unbounded',sans-serif;font-weight:900;font-size:18px;color:var(--accent);line-height:1;}
+.tele-unit{font-size:8px;color:var(--dim);}
+
+.home-modules{padding:20px;}
+.section-label{font-size:9px;letter-spacing:0.25em;color:var(--accent);text-transform:uppercase;margin-bottom:12px;display:block;}
+.mod-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:20px;}
+.mod-card{background:var(--grey);padding:16px 8px;text-align:center;cursor:pointer;border:1px solid transparent;transition:all 0.2s;border-radius:2px;}
+.mod-card:active{transform:scale(0.95);}
+.mod-card.active{background:rgba(232,255,0,0.08);border-color:var(--accent);}
+.mod-card-icon{font-size:24px;display:block;margin-bottom:6px;}
+.mod-card-name{font-size:9px;letter-spacing:0.08em;color:var(--dim);text-transform:uppercase;}
+.mod-card.active .mod-card-name{color:var(--accent);}
+
+.ctrl-area{margin-bottom:20px;}
+.ctrl-placeholder{background:var(--grey);padding:24px;text-align:center;color:var(--dim);}
+.ctrl-placeholder-text{font-size:10px;letter-spacing:0.15em;text-transform:uppercase;}
+
+.ctrl-box{display:none;}
+.ctrl-box.active{display:block;}
+.ctrl-box-title{font-family:'Unbounded',sans-serif;font-weight:700;font-size:15px;margin-bottom:12px;}
+.btn-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;}
+.abtn{padding:17px;border:none;cursor:pointer;font-family:'Martian Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;border-radius:2px;transition:transform 0.1s;}
+.abtn:active{transform:scale(0.95);}
+.abtn-y{background:var(--accent);color:var(--black);}
+.abtn-g{background:var(--grey2);color:var(--white);border:1px solid rgba(255,255,255,0.08);}
+.abtn-full{width:100%;padding:17px;border:none;cursor:pointer;font-family:'Martian Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;border-radius:2px;margin-bottom:8px;transition:transform 0.1s;}
+.abtn-full:active{transform:scale(0.96);}
+.sbadge{display:flex;align-items:center;gap:8px;font-size:9px;color:var(--dim);margin-top:4px;}
+.sdot{width:5px;height:5px;border-radius:50%;background:var(--grey2);}
+.sdot.on{background:var(--green);}
+
+.home-shortcuts{padding:0 20px 20px;}
+.shortcut-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.shortcut-card{background:var(--grey);padding:18px 16px;cursor:pointer;transition:background 0.2s;display:flex;align-items:center;gap:12px;}
+.shortcut-card:active{background:var(--grey2);}
+.shortcut-icon{font-size:22px;}
+.shortcut-title{font-size:12px;color:var(--white);margin-bottom:2px;}
+.shortcut-sub{font-size:9px;color:var(--dim);}
+.shortcut-arrow{margin-left:auto;font-size:14px;color:var(--dim);}
+
+/* ===================== GUIDE ===================== */
+.guide-list{padding:0 20px;display:flex;flex-direction:column;gap:2px;}
+.guide-section{padding:16px 0 8px;font-family:'Unbounded',sans-serif;font-weight:700;font-size:10px;letter-spacing:0.15em;color:var(--dim);text-transform:uppercase;}
+.guide-card{background:var(--grey);padding:16px;display:flex;align-items:center;gap:14px;cursor:pointer;transition:background 0.2s;}
+.guide-card:active{background:var(--grey2);}
+.guide-card-icon{font-size:26px;width:40px;text-align:center;flex-shrink:0;}
+.guide-card-info{flex:1;}
+.guide-card-title{font-size:13px;color:var(--white);margin-bottom:3px;}
+.guide-card-sub{font-size:9px;color:var(--dim);}
+.guide-card-steps{font-size:9px;color:var(--accent);margin-top:2px;}
+.guide-card-arrow{font-size:16px;color:var(--dim);}
+
+/* GUIDE DETAIL */
+.guide-detail-header{padding:20px;border-bottom:1px solid rgba(255,255,255,0.05);display:flex;gap:14px;align-items:center;}
+.guide-detail-icon{font-size:36px;}
+.guide-detail-title{font-family:'Unbounded',sans-serif;font-weight:700;font-size:18px;margin-bottom:4px;}
+.guide-detail-sub{font-size:10px;color:var(--dim);}
+.guide-steps{padding:16px 20px;display:flex;flex-direction:column;gap:2px;}
+.gstep{background:var(--grey);padding:18px;display:flex;gap:14px;}
+.gstep-num{font-family:'Unbounded',sans-serif;font-weight:900;font-size:20px;color:rgba(232,255,0,0.2);line-height:1;flex-shrink:0;width:28px;}
+.gstep-body{flex:1;}
+.gstep-title{font-family:'Unbounded',sans-serif;font-weight:700;font-size:13px;margin-bottom:8px;color:var(--white);}
+.gstep-text{font-size:11px;color:var(--dim);line-height:2;}
+.gstep-warn{background:rgba(232,255,0,0.06);border-left:2px solid var(--accent);padding:8px 12px;margin-top:10px;font-size:10px;color:var(--white);line-height:1.8;}
+
+/* ===================== VIDEO ===================== */
+.video-list{padding:0 20px;display:flex;flex-direction:column;gap:2px;}
+.vsec{padding:16px 0 8px;font-family:'Unbounded',sans-serif;font-weight:700;font-size:10px;letter-spacing:0.15em;color:var(--dim);text-transform:uppercase;}
+.vcard{background:var(--grey);padding:14px;display:flex;gap:12px;cursor:pointer;transition:background 0.2s;}
+.vcard:active{background:var(--grey2);}
+.vthumb{width:72px;height:50px;background:var(--grey2);flex-shrink:0;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;}
+.vthumb-icon{font-size:18px;opacity:0.3;}
+.vsoon{position:absolute;inset:0;background:rgba(8,8,8,0.75);display:flex;align-items:center;justify-content:center;}
+.vsoon-txt{font-size:7px;letter-spacing:0.15em;color:var(--accent);text-transform:uppercase;}
+.vinfo{flex:1;}
+.vtag{font-size:7px;letter-spacing:0.2em;color:var(--accent);text-transform:uppercase;margin-bottom:3px;}
+.vtitle{font-size:12px;color:var(--white);margin-bottom:3px;line-height:1.4;}
+.vmeta{font-size:9px;color:var(--dim);}
+
+/* ===================== STATS ===================== */
+.stats-cards{display:grid;grid-template-columns:1fr 1fr;gap:2px;padding:0 20px 16px;}
+.scard{background:var(--grey);padding:18px;}
+.scard-lbl{font-size:8px;letter-spacing:0.2em;color:var(--dim);text-transform:uppercase;display:block;margin-bottom:6px;}
+.scard-val{font-family:'Unbounded',sans-serif;font-weight:900;font-size:26px;color:var(--accent);display:block;line-height:1;}
+.scard-sub{font-size:9px;color:var(--dim);margin-top:3px;}
+.sh{padding:20px 20px 12px;display:flex;justify-content:space-between;align-items:center;}
+.sh-title{font-family:'Unbounded',sans-serif;font-weight:700;font-size:17px;}
+.sh-sub{font-size:9px;color:var(--dim);}
+.diag-list{padding:0 20px;display:flex;flex-direction:column;gap:2px;}
+.ditem{background:var(--grey);padding:13px 16px;display:flex;justify-content:space-between;align-items:center;}
+.dname{font-size:11px;color:var(--white);}
+.dstatus{font-size:8px;letter-spacing:0.1em;text-transform:uppercase;padding:4px 10px;}
+.dok{color:var(--green);background:rgba(68,255,136,0.08);}
+.dwarn{color:var(--accent);background:rgba(232,255,0,0.08);}
+.derr{color:var(--red);background:rgba(255,68,68,0.08);}
+
+/* ===================== ACHIEVEMENTS ===================== */
+.ach-list{padding:0 20px;display:flex;flex-direction:column;gap:2px;}
+.ach-sec{padding:16px 0 8px;font-family:'Unbounded',sans-serif;font-weight:700;font-size:10px;letter-spacing:0.15em;color:var(--dim);text-transform:uppercase;}
+.aitem{background:var(--grey);padding:15px;display:flex;gap:12px;align-items:center;transition:background 0.2s;}
+.aitem.done{background:rgba(232,255,0,0.05);border-left:2px solid var(--accent);}
+.aicon{font-size:26px;width:36px;text-align:center;flex-shrink:0;}
+.aitem:not(.done) .aicon{filter:grayscale(1);opacity:0.25;}
+.ainfo{flex:1;}
+.aname{font-size:12px;color:var(--white);margin-bottom:2px;}
+.aitem:not(.done) .aname{color:var(--dim);}
+.adesc{font-size:10px;color:var(--dim);line-height:1.6;}
+.abadge{font-size:8px;letter-spacing:0.12em;color:var(--accent);text-transform:uppercase;margin-top:3px;}
+.alock{font-size:13px;opacity:0.15;}
+
+/* ===================== PROFILE ===================== */
+.login-banner{margin:20px;background:rgba(232,255,0,0.05);border:1px solid rgba(232,255,0,0.15);padding:20px;display:flex;gap:12px;}
+.lb-icon{font-size:28px;}
+.lb-body{flex:1;}
+.lb-title{font-family:'Unbounded',sans-serif;font-weight:700;font-size:13px;margin-bottom:4px;}
+.lb-sub{font-size:10px;color:var(--dim);line-height:1.7;}
+.lb-btn{background:var(--accent);color:var(--black);padding:8px 16px;border:none;font-family:'Unbounded',sans-serif;font-weight:700;font-size:9px;letter-spacing:0.05em;cursor:pointer;margin-top:10px;text-transform:uppercase;display:inline-block;}
+.prof-head{padding:24px 20px;display:flex;flex-direction:column;align-items:center;text-align:center;border-bottom:1px solid rgba(255,255,255,0.05);}
+.prof-ava{width:72px;height:72px;background:var(--grey2);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px;margin-bottom:12px;border:2px solid rgba(232,255,0,0.15);}
+.prof-name{font-family:'Unbounded',sans-serif;font-weight:700;font-size:17px;margin-bottom:3px;}
+.prof-sub{font-size:9px;color:var(--dim);letter-spacing:0.1em;}
+.prof-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:rgba(255,255,255,0.04);}
+.pstat{background:var(--grey);padding:14px;text-align:center;}
+.pstat-val{font-family:'Unbounded',sans-serif;font-weight:700;font-size:18px;color:var(--accent);display:block;}
+.pstat-lbl{font-size:7px;color:var(--dim);letter-spacing:0.1em;text-transform:uppercase;margin-top:3px;}
+.set-sec{padding:16px 20px 8px;font-family:'Unbounded',sans-serif;font-weight:700;font-size:9px;letter-spacing:0.15em;color:var(--dim);text-transform:uppercase;}
+.set-list{padding:0 20px;display:flex;flex-direction:column;gap:2px;}
+.sitem{background:var(--grey);padding:15px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;}
+.sitem:active{background:var(--grey2);}
+.slabel{font-size:12px;color:var(--white);}
+.sval{font-size:10px;color:var(--dim);}
+.sarrow{font-size:14px;color:var(--dim);}
+.toggle{width:38px;height:20px;background:var(--grey2);border-radius:10px;position:relative;cursor:pointer;transition:background 0.2s;border:none;flex-shrink:0;}
+.toggle.on{background:var(--accent);}
+.toggle::after{content:'';position:absolute;width:14px;height:14px;background:var(--white);border-radius:50%;top:3px;left:3px;transition:transform 0.2s;}
+.toggle.on::after{transform:translateX(18px);background:var(--black);}
+
+/* MODULE SELECTOR */
+.mod-select{padding:16px 18px;}
+.slabel{font-size:9px;letter-spacing:0.25em;color:var(--accent);text-transform:uppercase;margin-bottom:10px;display:block;}
+.mod-select-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.msc{background:var(--grey);padding:14px 8px 12px;text-align:center;cursor:pointer;border:1px solid transparent;border-radius:2px;transition:all 0.15s;display:flex;flex-direction:column;align-items:center;gap:3px;}
+.msc:active{transform:scale(0.95);}
+.msc.active{background:rgba(232,255,0,0.08);border-color:var(--accent);}
+.msc-ico{font-size:26px;display:block;}
+.msc-name{font-size:10px;letter-spacing:0.06em;color:var(--white);text-transform:uppercase;font-weight:400;}
+.msc-sub{font-size:8px;color:var(--dim);}
+.msc.active .msc-name{color:var(--accent);}
+
+/* TOAST */
+.toast{position:fixed;bottom:72px;left:50%;transform:translateX(-50%);background:rgba(232,255,0,0.12);border:1px solid rgba(232,255,0,0.3);color:var(--accent);padding:8px 18px;font-size:9px;letter-spacing:0.15em;text-transform:uppercase;opacity:0;pointer-events:none;z-index:300;white-space:nowrap;transition:opacity 0.3s;}
+.toast.show{opacity:1;}
+
+/* DESKTOP */
+@media(min-width:768px){
+  body{background:#040404;}
+  .app{max-width:100%;display:grid;grid-template-rows:auto 1fr;grid-template-columns:240px 1fr;grid-template-areas:"topbar topbar" "sidebar main";}
+  .topbar{grid-area:topbar;padding:14px 28px;}
+  .content{grid-area:main;overflow-y:auto;}
+  .bottom-nav{grid-area:sidebar;display:flex;flex-direction:column;gap:2px;padding:20px 12px;background:rgba(8,8,8,0.98);border-right:1px solid rgba(255,255,255,0.05);border-top:none;overflow-y:auto;align-items:stretch;}
+  .nav-btn{flex-direction:row;justify-content:flex-start;gap:12px;padding:12px 14px;border-radius:3px;}
+  .nav-btn.active{background:rgba(232,255,0,0.07);border-left:2px solid var(--accent);}
+  .nav-ico{font-size:17px;}
+  .nav-lbl{font-size:11px;letter-spacing:0.07em;}
+  .screen{max-width:800px;margin:0 auto;width:100%;}
+  .toast{bottom:24px;}
+  .stats-cards{grid-template-columns:repeat(4,1fr);}
+  .shortcut-grid{grid-template-columns:repeat(4,1fr);}
+  #splash{font-size:14px;}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== SPLASH ===== -->
+<div id="splash">
+  <div class="splash-grid"></div>
+  <div class="splash-glow"></div>
+  <div class="splash-logo">ВЗЛ<span>Ё</span>Т</div>
+  <div class="splash-tag">Образовательный набор · v1.0</div>
+  <button class="splash-btn" onclick="startApp()">Начать →</button>
+  <div class="splash-version">© 2025 ВЗЛЁТ</div>
+</div>
+
+<!-- ===== APP ===== -->
+<div class="app" id="app">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="back-btn" id="back-btn" onclick="goBack()">←</button>
+      <div class="topbar-logo" id="tbar-logo">ВЗЛ<span>Ё</span>Т</div>
+      <div class="topbar-title" id="tbar-title"></div>
+    </div>
+    <div class="topbar-right">
+      <div class="conn-pill"><div class="conn-dot"></div><span class="conn-txt">Демо</span></div>
+      <div class="avatar-btn" onclick="nav('profile')">👤</div>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content" id="content">
+
+    <!-- HOME -->
+    <div class="screen active" id="s-home">
+      <div class="home-hero">
+        <div class="home-greeting">Добро пожаловать</div>
+        <div class="home-title">Привет, <span>Пилот</span> 👋</div>
+        <div class="tele-row">
+          <div class="tele-cell"><span class="tele-lbl">Высота</span><span class="tele-val" id="t-alt">0</span><span class="tele-unit"> см</span></div>
+          <div class="tele-cell"><span class="tele-lbl">Батарея</span><span class="tele-val" id="t-bat">87</span><span class="tele-unit"> %</span></div>
+          <div class="tele-cell"><span class="tele-lbl">Темп.</span><span class="tele-val" id="t-tmp">24</span><span class="tele-unit"> °C</span></div>
+        </div>
+      </div>
+
+      <div class="home-modules">
+        <span class="section-label">// Управление модулями</span>
+        <div class="mod-row">
+          <div class="mod-card" id="mc-sbros" onclick="selMod('sbros')"><span class="mod-card-icon">📦</span><span class="mod-card-name">Сброс</span></div>
+          <div class="mod-card" id="mc-zahvat" onclick="selMod('zahvat')"><span class="mod-card-icon">🤏</span><span class="mod-card-name">Захват</span></div>
+          <div class="mod-card" id="mc-svet" onclick="selMod('svet')"><span class="mod-card-icon">💡</span><span class="mod-card-name">Свет</span></div>
+        </div>
+
+        <div class="ctrl-area">
+          <div class="ctrl-placeholder" id="ctrl-ph"><div class="ctrl-placeholder-text">↑ Выбери модуль</div></div>
+          <div class="ctrl-box" id="cb-sbros">
+            <div class="ctrl-box-title">Сброс груза</div>
+            <div class="btn-pair">
+              <button class="abtn abtn-y" onclick="act('sbros','open')">▼ Открыть</button>
+              <button class="abtn abtn-g" onclick="act('sbros','close')">▲ Закрыть</button>
+            </div>
+            <div class="sbadge"><div class="sdot" id="sd-s"></div><span id="ss-s">Закрыто</span></div>
+          </div>
+          <div class="ctrl-box" id="cb-zahvat">
+            <div class="ctrl-box-title">Захват предметов</div>
+            <div class="btn-pair">
+              <button class="abtn abtn-y" onclick="act('zahvat','open')">↔ Разжать</button>
+              <button class="abtn abtn-g" onclick="act('zahvat','close')">↕ Зажать</button>
+            </div>
+            <div class="sbadge"><div class="sdot" id="sd-z"></div><span id="ss-z">Разжат</span></div>
+          </div>
+          <div class="ctrl-box" id="cb-svet">
+            <div class="ctrl-box-title">Подсветка</div>
+            <button class="abtn-full" style="background:var(--accent);color:var(--black);" onclick="act('svet','on')">💡 Включить</button>
+            <button class="abtn-full" style="background:var(--grey2);color:var(--white);border:1px solid rgba(255,255,255,0.08);" onclick="act('svet','off')">○ Выключить</button>
+            <div class="sbadge"><div class="sdot" id="sd-l"></div><span id="ss-l">Выключена</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="home-shortcuts">
+        <span class="section-label">// Разделы</span>
+        <div class="shortcut-grid">
+          <div class="shortcut-card" onclick="nav('guide')"><span class="shortcut-icon">📖</span><div><div class="shortcut-title">Инструкция</div><div class="shortcut-sub">Сборка и настройка</div></div><span class="shortcut-arrow">›</span></div>
+          <div class="shortcut-card" onclick="nav('video')"><span class="shortcut-icon">🎬</span><div><div class="shortcut-title">Видеоуроки</div><div class="shortcut-sub">Скоро</div></div><span class="shortcut-arrow">›</span></div>
+          <div class="shortcut-card" onclick="nav('stats')"><span class="shortcut-icon">📊</span><div><div class="shortcut-title">Статистика</div><div class="shortcut-sub">Полёты и данные</div></div><span class="shortcut-arrow">›</span></div>
+          <div class="shortcut-card" onclick="nav('ach')"><span class="shortcut-icon">🏆</span><div><div class="shortcut-title">Достижения</div><div class="shortcut-sub" id="ach-sub">1 из 14</div></div><span class="shortcut-arrow">›</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GUIDE LIST -->
+    <div class="screen" id="s-guide">
+      <div class="sh"><div><div class="sh-title">Инструкция</div><div class="sh-sub">Выбери раздел</div></div></div>
+      <div class="guide-list">
+        <div class="guide-section">🔥 Пайка</div>
+        <div class="guide-card" onclick="openGuide('p1')"><div class="guide-card-icon">🔧</div><div class="guide-card-info"><div class="guide-card-title">Подготовка к пайке</div><div class="guide-card-sub">Рабочее место, инструменты</div><div class="guide-card-steps">3 шага</div></div><div class="guide-card-arrow">›</div></div>
+        <div class="guide-card" onclick="openGuide('p3')"><div class="guide-card-icon">⚡</div><div class="guide-card-info"><div class="guide-card-title">Пайка ESC и моторов</div><div class="guide-card-sub">Соединение силовой части</div><div class="guide-card-steps">4 шага</div></div><div class="guide-card-arrow">›</div></div>
+        <div class="guide-card" onclick="openGuide('p4')"><div class="guide-card-icon">🧠</div><div class="guide-card-info"><div class="guide-card-title">Пайка полётного контроллера</div><div class="guide-card-sub">FC, приёмник, сигналы</div><div class="guide-card-steps">3 шага</div></div><div class="guide-card-arrow">›</div></div>
+
+        <div class="guide-section">🔩 Сборка рамы</div>
+        <div class="guide-card" onclick="openGuide('r2')"><div class="guide-card-icon">📐</div><div class="guide-card-info"><div class="guide-card-title">Основная рама</div><div class="guide-card-sub">Лучи, стойки, пластины</div><div class="guide-card-steps">5 шагов</div></div><div class="guide-card-arrow">›</div></div>
+        <div class="guide-card" onclick="openGuide('r3')"><div class="guide-card-icon">🔄</div><div class="guide-card-info"><div class="guide-card-title">Моторы и провода</div><div class="guide-card-sub">Установка и укладка</div><div class="guide-card-steps">3 шага</div></div><div class="guide-card-arrow">›</div></div>
+        <div class="guide-card" onclick="openGuide('r5')"><div class="guide-card-icon">🟡</div><div class="guide-card-info"><div class="guide-card-title">Установка тапок</div><div class="guide-card-sub">Защита и рельсы для модулей</div><div class="guide-card-steps">2 шага</div></div><div class="guide-card-arrow">›</div></div>
+
+        <div class="guide-section">🧩 Модули</div>
+        <div class="guide-card" onclick="openGuide('m1')"><div class="guide-card-icon">📦</div><div class="guide-card-info"><div class="guide-card-title">Модуль сброса груза</div><div class="guide-card-sub">Корпус, серво, бомболюк</div><div class="guide-card-steps">4 шага</div></div><div class="guide-card-arrow">›</div></div>
+        <div class="guide-card" onclick="openGuide('m2')"><div class="guide-card-icon">🤏</div><div class="guide-card-info"><div class="guide-card-title">Модуль захвата</div><div class="guide-card-sub">Механизм зажима</div><div class="guide-card-steps">3 шага</div></div><div class="guide-card-arrow">›</div></div>
+        <div class="guide-card" onclick="openGuide('m3')"><div class="guide-card-icon">💡</div><div class="guide-card-info"><div class="guide-card-title">Модуль подсветки</div><div class="guide-card-sub">WS2812B, подключение</div><div class="guide-card-steps">2 шага</div></div><div class="guide-card-arrow">›</div></div>
+
+        <div class="guide-section">⚙️ Настройка</div>
+        <div class="guide-card" onclick="openGuide('s1')"><div class="guide-card-icon">💻</div><div class="guide-card-info"><div class="guide-card-title">Betaflight — первый запуск</div><div class="guide-card-sub">Подключение и настройка</div><div class="guide-card-steps">4 шага</div></div><div class="guide-card-arrow">›</div></div>
+        <div class="guide-card" onclick="openGuide('s3')"><div class="guide-card-icon">🕹️</div><div class="guide-card-info"><div class="guide-card-title">Настройка серво модулей</div><div class="guide-card-sub">SERVO_TILT, режимы, тумблер</div><div class="guide-card-steps">3 шага</div></div><div class="guide-card-arrow">›</div></div>
+        <div class="guide-card" onclick="openGuide('s5')"><div class="guide-card-icon">🚁</div><div class="guide-card-info"><div class="guide-card-title">Первый полёт</div><div class="guide-card-sub">Проверки перед взлётом</div><div class="guide-card-steps">4 шага</div></div><div class="guide-card-arrow">›</div></div>
+      </div>
+    </div>
+
+    <!-- GUIDE DETAIL -->
+    <div class="screen" id="s-guide-detail">
+      <div class="guide-detail-header">
+        <div style="font-size:32px;" id="gd-ico">📖</div>
+        <div><div class="guide-detail-title" id="gd-title">Урок</div><div class="guide-detail-sub" id="gd-sub"></div></div>
+      </div>
+      <div class="guide-steps" id="gd-steps"></div>
+    </div>
+
+    <!-- VIDEO -->
+    <div class="screen" id="s-video">
+      <div class="sh"><div><div class="sh-title">Видеоуроки</div><div class="sh-sub">Обучение шаг за шагом</div></div></div>
+      <div class="video-list">
+        <div class="vsec">🔥 Пайка</div>
+        <div class="vcard"><div class="vthumb"><span class="vthumb-icon">▶</span><div class="vsoon"><span class="vsoon-txt">Скоро</span></div></div><div class="vinfo"><div class="vtag">Пайка</div><div class="vtitle">Подготовка рабочего места и паяльника</div><div class="vmeta">Урок 1 · Скоро</div></div></div>
+        <div class="vcard"><div class="vthumb"><span class="vthumb-icon">▶</span><div class="vsoon"><span class="vsoon-txt">Скоро</span></div></div><div class="vinfo"><div class="vtag">Пайка</div><div class="vtitle">Лужение проводов и площадок</div><div class="vmeta">Урок 2 · Скоро</div></div></div>
+        <div class="vcard"><div class="vthumb"><span class="vthumb-icon">▶</span><div class="vsoon"><span class="vsoon-txt">Скоро</span></div></div><div class="vinfo"><div class="vtag">Пайка</div><div class="vtitle">Пайка моторов к ESC</div><div class="vmeta">Урок 3 · Скоро</div></div></div>
+        <div class="vcard"><div class="vthumb"><span class="vthumb-icon">▶</span><div class="vsoon"><span class="vsoon-txt">Скоро</span></div></div><div class="vinfo"><div class="vtag">Пайка</div><div class="vtitle">Пайка полётного контроллера</div><div class="vmeta">Урок 4 · Скоро</div></div></div>
+        <div class="vsec">🔩 Сборка рамы</div>
+        <div class="vcard"><div class="vthumb"><span class="vthumb-icon">▶</span><div class="vsoon"><span class="vsoon-txt">Скоро</span></div></div><div class="vinfo"><div class="vtag">Рама</div><div class="vtitle">Сборка карбоновой рамы с нуля</div><div class="vmeta">Урок 5 · Скоро</div></div></div>
+        <div class="vcard"><div class="vthumb"><span class="vthumb-icon">▶</span><div class="vsoon"><span class="vsoon-txt">Скоро</span></div></div><div class="vinfo"><div class="vtag">Рама</div><div class="vtitle">Установка моторов и укладка проводов</div><div class="vmeta">Урок 6 · Скоро</div></div></div>
+        <div class="vcard"><div class="vthumb"><span class="vthumb-icon">▶</span><div class="vsoon"><span class="vsoon-txt">Скоро</span></div></div><div class="vinfo"><div class="vtag">Рама</div><div class="vtitle">Установка тапок и рельсов для модулей</div><div class="vmeta">Урок 7 · Скоро</div></div></div>
+        <div class="vsec">🧩 Модули</div>
+        <div class="vcard"><div class="vthumb"><span class="vthumb-icon">▶</span><div class="vsoon"><span class="vsoon-txt">Скоро</span></div></div><div class="vinfo"><div class="vtag">Модули</div><div class="vtitle">Сборка модуля сброса груза</div><div class="vmeta">Урок 8 · Скоро</div></div></div>
+        <div class="vcard"><div class="vthumb"><span class="vthumb-icon">▶</span><div class="vsoon"><span class="vsoon-txt">Скоро</span></div></div><div class="vinfo"><div class="vtag">Модули</div><div class="vtitle">Сборка модуля захвата предметов</div><div class="vmeta">Урок 9 · Скоро</div></div></div>
+        <div class="vcard"><div class="vthumb"><span class="vthumb-icon">▶</span><div class="vsoon"><span class="vsoon-txt">Скоро</span></div></div><div class="vinfo"><div class="vtag">Модули</div><div class="vtitle">Подключение подсветки WS2812B</div><div class="vmeta">Урок 10 · Скоро</div></div></div>
+        <div class="vsec">⚙️ Настройка</div>
+        <div class="vcard"><div class="vthumb"><span class="vthumb-icon">▶</span><div class="vsoon"><span class="vsoon-txt">Скоро</span></div></div><div class="vinfo"><div class="vtag">Настройка</div><div class="vtitle">Первый запуск Betaflight</div><div class="vmeta">Урок 11 · Скоро</div></div></div>
+        <div class="vcard"><div class="vthumb"><span class="vthumb-icon">▶</span><div class="vsoon"><span class="vsoon-txt">Скоро</span></div></div><div class="vinfo"><div class="vtag">Настройка</div><div class="vtitle">Настройка пульта и полётных режимов</div><div class="vmeta">Урок 12 · Скоро</div></div></div>
+        <div class="vcard"><div class="vthumb"><span class="vthumb-icon">▶</span><div class="vsoon"><span class="vsoon-txt">Скоро</span></div></div><div class="vinfo"><div class="vtag">Настройка</div><div class="vtitle">Калибровка и первый полёт</div><div class="vmeta">Урок 13 · Скоро</div></div></div>
+      </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="screen" id="s-stats">
+      <div class="sh"><div><div class="sh-title">Статистика</div><div class="sh-sub">Твои данные</div></div></div>
+      <div class="stats-cards">
+        <div class="scard"><span class="scard-lbl">Время в приложении</span><span class="scard-val" id="st-time">0</span><div class="scard-sub">минут</div></div>
+        <div class="scard"><span class="scard-lbl">Сбросов</span><span class="scard-val" id="st-sb">0</span><div class="scard-sub">выполнено</div></div>
+        <div class="scard"><span class="scard-lbl">Захватов</span><span class="scard-val" id="st-zh">0</span><div class="scard-sub">выполнено</div></div>
+        <div class="scard"><span class="scard-lbl">Ачивок</span><span class="scard-val" id="st-ach">1</span><div class="scard-sub">из 14</div></div>
+      </div>
+      <div class="sh" style="padding-top:8px;"><div><div class="sh-title" style="font-size:15px;">Диагностика</div></div></div>
+      <div class="diag-list">
+        <div class="ditem"><span class="dname">Подключение</span><span class="dstatus dwarn">Демо режим</span></div>
+        <div class="ditem"><span class="dname">Камера</span><span class="dstatus dwarn">Нет сигнала</span></div>
+        <div class="ditem"><span class="dname">Батарея</span><span class="dstatus dok">87%</span></div>
+        <div class="ditem"><span class="dname">Модуль сброса</span><span class="dstatus dok">Готов</span></div>
+        <div class="ditem"><span class="dname">Модуль захвата</span><span class="dstatus dok">Готов</span></div>
+        <div class="ditem"><span class="dname">Подсветка</span><span class="dstatus dok">Готова</span></div>
+      </div>
+    </div>
+
+    <!-- ACHIEVEMENTS -->
+    <div class="screen" id="s-ach">
+      <div class="sh"><div><div class="sh-title">Достижения</div><div class="sh-sub" id="ach-count">1 из 14 открыто</div></div></div>
+      <div class="ach-list">
+        <div class="ach-sec">🧩 Модули</div>
+        <div class="aitem" id="a-sbros"><div class="aicon">📦</div><div class="ainfo"><div class="aname">Бомбардир</div><div class="adesc">Нажми кнопку сброса груза</div></div><div class="alock">🔒</div></div>
+        <div class="aitem" id="a-zahvat"><div class="aicon">🤏</div><div class="ainfo"><div class="aname">Захватчик</div><div class="adesc">Нажми кнопку захвата предмета</div></div><div class="alock">🔒</div></div>
+        <div class="aitem" id="a-svet"><div class="aicon">💡</div><div class="ainfo"><div class="aname">Световое шоу</div><div class="adesc">Включи подсветку дрона</div></div><div class="alock">🔒</div></div>
+        <div class="aitem" id="a-allmods"><div class="aicon">🧩</div><div class="ainfo"><div class="aname">Коллекционер</div><div class="adesc">Используй все три модуля</div></div><div class="alock">🔒</div></div>
+        <div class="aitem" id="a-switch"><div class="aicon">⚡</div><div class="ainfo"><div class="aname">Быстрая смена</div><div class="adesc">Переключи модуль в приложении</div></div><div class="alock">🔒</div></div>
+        <div class="ach-sec">⏱️ Время</div>
+        <div class="aitem" id="a-10m"><div class="aicon">🕐</div><div class="ainfo"><div class="aname">Новичок</div><div class="adesc">10 минут в приложении</div></div><div class="alock">🔒</div></div>
+        <div class="aitem" id="a-1h"><div class="aicon">🕑</div><div class="ainfo"><div class="aname">Любитель</div><div class="adesc">1 час в приложении</div></div><div class="alock">🔒</div></div>
+        <div class="aitem" id="a-5h"><div class="aicon">🕒</div><div class="ainfo"><div class="aname">Опытный</div><div class="adesc">5 часов в приложении</div></div><div class="alock">🔒</div></div>
+        <div class="aitem" id="a-10h"><div class="aicon">🏆</div><div class="ainfo"><div class="aname">Ас</div><div class="adesc">10 часов в приложении</div></div><div class="alock">🔒</div></div>
+        <div class="ach-sec">🚀 Первые шаги</div>
+        <div class="aitem done" id="a-first"><div class="aicon">🚀</div><div class="ainfo"><div class="aname">Первый запуск</div><div class="adesc">Первый раз открыл приложение</div><div class="abadge">✓ Получено</div></div></div>
+        <div class="aitem" id="a-guide"><div class="aicon">📖</div><div class="ainfo"><div class="aname">Читатель</div><div class="adesc">Открой раздел с инструкцией</div></div><div class="alock">🔒</div></div>
+        <div class="aitem" id="a-video"><div class="aicon">🎬</div><div class="ainfo"><div class="aname">Студент</div><div class="adesc">Открой раздел видеоуроков</div></div><div class="alock">🔒</div></div>
+        <div class="aitem" id="a-stats"><div class="aicon">📊</div><div class="ainfo"><div class="aname">Аналитик</div><div class="adesc">Открой раздел статистики</div></div><div class="alock">🔒</div></div>
+        <div class="aitem" id="a-profile"><div class="aicon">⚙️</div><div class="ainfo"><div class="aname">Настройщик</div><div class="adesc">Зайди в профиль</div></div><div class="alock">🔒</div></div>
+      </div>
+    </div>
+
+    <!-- PROFILE -->
+    <div class="screen" id="s-profile">
+      <div class="login-banner">
+        <div class="lb-icon">👤</div>
+        <div class="lb-body">
+          <div class="lb-title">Войди в аккаунт</div>
+          <div class="lb-sub">Сохраняй прогресс и достижения. Синхронизация между устройствами.</div>
+          <button class="lb-btn" onclick="toast('Скоро — вход через аккаунт Взлёт')">Войти</button>
+        </div>
+      </div>
+      <div class="prof-head">
+        <div class="prof-ava">🧑‍✈️</div>
+        <div class="prof-name">Пилот</div>
+        <div class="prof-sub">Уровень: Новичок</div>
+      </div>
+      <div class="prof-stats">
+        <div class="pstat"><span class="pstat-val" id="ps-ach">1</span><div class="pstat-lbl">Ачивок</div></div>
+        <div class="pstat"><span class="pstat-val" id="ps-time">0</span><div class="pstat-lbl">Минут</div></div>
+        <div class="pstat"><span class="pstat-val" id="ps-mods">0</span><div class="pstat-lbl">Модулей</div></div>
+      </div>
+      <div class="set-sec">Настройки дрона</div>
+      <div class="set-list">
+        <div class="sitem"><span class="slabel">Имя дрона</span><span class="sval">ВЗЛЁТ-01</span><span class="sarrow">›</span></div>
+        <div class="sitem"><span class="slabel">Яркость подсветки</span><span class="sval">100%</span><span class="sarrow">›</span></div>
+      </div>
+      <div class="set-sec">Приложение</div>
+      <div class="set-list">
+        <div class="sitem" onclick="this.querySelector('.toggle').classList.toggle('on')"><span class="slabel">Звуковые уведомления</span><button class="toggle"></button></div>
+        <div class="sitem" onclick="this.querySelector('.toggle').classList.toggle('on')"><span class="slabel">Вибрация</span><button class="toggle on"></button></div>
+        <div class="sitem"><span class="slabel">Версия</span><span class="sval">1.0.0 Beta</span></div>
+      </div>
+    </div>
+
+  </div><!-- content -->
+
+  <!-- BOTTOM NAV -->
+  <div class="bottom-nav">
+    <button class="nav-btn active" id="nb-home" onclick="nav('home')"><span class="nav-ico">🏠</span><span class="nav-lbl">Главная</span></button>
+    <button class="nav-btn" id="nb-guide" onclick="nav('guide')"><span class="nav-ico">📖</span><span class="nav-lbl">Инструкция</span></button>
+    <button class="nav-btn" id="nb-video" onclick="nav('video')"><span class="nav-ico">🎬</span><span class="nav-lbl">Видео</span></button>
+    <button class="nav-btn" id="nb-stats" onclick="nav('stats')"><span class="nav-ico">📊</span><span class="nav-lbl">Статистика</span></button>
+    <button class="nav-btn" id="nb-ach" onclick="nav('ach')"><span class="nav-ico">🏆</span><span class="nav-lbl">Ачивки</span></button>
+  </div>
+
+</div><!-- app -->
+
+<div class="toast" id="toast-el"></div>
+
+<script>
+// ===== GUIDE DATA =====
+const guides = {
+'p1':{icon:'🛠️',title:'Подготовка к пайке',sub:'Инструменты, рабочее место, безопасность · 6 шагов',steps:[
+  {t:'Организуй рабочее место',x:'Найди ровный стол с хорошим освещением — желательно дневным светом или яркой лампой направленной на рабочую зону. Постели силиконовый антистатический коврик — он не горит, не проводит ток и защищает компоненты. Убери всё лишнее, оставь только то что нужно для работы.',w:'⚠️ Не работай рядом с бумагой, тканью или другими легковоспламеняющимися материалами'},
+  {t:'Обеспечь вентиляцию',x:'Открой окно или включи вытяжку. При нагреве канифоль выделяет дым который при регулярном вдыхании раздражает дыхательные пути. Работай так чтобы дым уходил от тебя — сядь так чтобы окно было сбоку или за спиной.',w:'⚠️ Никогда не дыши прямо над местом пайки — наклоняйся сбоку'},
+  {t:'Подготовь паяльник',x:'Используй паяльник с регулировкой температуры. Оптимальная температура для электроники: 320-360°C. Слишком горячий (400°C+) сожжёт компонент или отслоит дорожку на плате. Слишком холодный (ниже 280°C) даст плохой шов — припой не растечётся.',tip:'💡 Паяльник 25-40 Вт без термостата — допустим, но термостат лучше'},
+  {t:'Залуди жало паяльника',x:'Разогрей паяльник 3-5 минут. Нанеси немного припоя на жало — он должен плавиться сразу. Протри жало о влажную губку или специальную металлическую мочалку. Жало должно блестеть серебром — это называется лужение жала. Чистое блестящее жало = хорошая пайка.',tip:'💡 Луди жало каждые 10-15 минут работы и после длинных перерывов'},
+  {t:'Приготовь материалы и инструменты',x:'Тебе понадобится: припой ПОС-61 диаметр 0.8-1мм (с канифолью внутри), флюс жидкий или в виде геля, кусачки-бокорезы, стриппер для снятия изоляции (или острый нож), пинцет, лупа (опционально). Всё разложи в удобном порядке.',tip:'💡 Припой с канифолью внутри удобнее — не нужно отдельно наносить флюс на каждое место пайки'},
+  {t:'Изучи компоненты',x:'Разложи все компоненты на столе. Визуально проверь: конденсаторы не вздуты (крышка плоская, не выпуклая), провода — изоляция целая без трещин и прожогов, площадки на платах — чистые серебристые без потемнения и окисления. Если есть окисление — счисти наждачкой P2000 и залуди.',w:'⚠️ Повреждённые компоненты лучше сразу заменить — они могут подвести в полёте'},
+]},
+'p2':{icon:'🔌',title:'Лужение проводов',sub:'Правильная подготовка проводов · 5 шагов',steps:[
+  {t:'Выбери нужную длину провода',x:'Перед снятием изоляции убедись что провод нужной длины. Измерь расстояние от компонента до компонента + запас 2-3см. Лишний провод можно укоротить, а вот нарастить сложнее. Силовые провода (ESC, питание) — сечение 16-18 AWG, сигнальные — 26-28 AWG.',tip:'💡 AWG — американская мера сечения. Чем меньше цифра — тем толще провод. 18 AWG ≈ 1мм², 26 AWG ≈ 0.1мм²'},
+  {t:'Сними изоляцию',x:'Используй стриппер — инструмент для снятия изоляции. Зажми провод в нужном гнезде стриппера (по диаметру провода) и потяни. Изоляция снимется без повреждения жил. Снимай 5-7мм для силовых проводов и 4-5мм для сигнальных. Ножом — веди вдоль провода, не поперёк, чтобы не перерезать жилы.',w:'⚠️ Если часть жил перерезана — обрежь конец и начни заново. Порезанные жилы ослабляют провод'},
+  {t:'Скрути жилы',x:'Многожильный провод состоит из множества тонких жил. Скрути все жилы вместе по часовой стрелке — плотно и равномерно. Это объединяет их в один проводник и облегчает лужение. После скрутки жилы не должны расплетаться сами.',tip:'💡 Хорошо скрученные жилы — признак аккуратной работы'},
+  {t:'Нанеси флюс',x:'Нанеси небольшую каплю флюса или канифоли на оголённый конец провода. Флюс очищает поверхность от окислов (тонкая плёнка которая образуется на меди на воздухе) и помогает припою равномерно растечься. Без флюса припой будет скатываться в шарики.',tip:'💡 Флюс в шприце удобнее — можно точно дозировать. Жидкий флюс RMA-223 — хороший вариант'},
+  {t:'Залуди провод',x:'Приложи жало паяльника снизу к проводу. Через 1 секунду поднеси припой сверху — он должен сам потечь вниз сквозь жилы. Держи паяльник 2-3 секунды. Убери сначала припой, потом паяльник. Не двигай провод 5 секунд пока не остынет — иначе шов будет матовым (холодная пайка). Хорошо залуженный провод: все жилы покрыты блестящим слоем, форма провода сохранена, нет сосулек припоя.',w:'⚠️ Матовый серый шов = холодная пайка = плохой контакт. Прогрей дольше'},
+]},
+'p3':{icon:'⚡',title:'Пайка моторов к ESC',sub:'Силовая часть дрона · 7 шагов',steps:[
+  {t:'Изучи устройство ESC',x:'ESC (Electronic Speed Controller) — регулятор скорости, преобразует команду FC в нужную скорость мотора. На ESC: три площадки для мотора обозначены A, B, C или цветами, два толстых провода питания (красный + и чёрный -), один тонкий провод сигнала к FC (белый или жёлтый), разъём XT30 или JST для подключения к шине питания.',tip:'💡 ESC на 40-55А подходит для моторов 2306-2407 с пропеллерами 5 дюймов'},
+  {t:'Залуди площадки ESC',x:'Нанеси флюс на все три площадки для мотора. Приложи жало паяльника к площадке, нанеси немного припоя — площадка покроется тонким блестящим слоем. Повтори для всех трёх площадок. Площадки маленькие — работай аккуратно.',w:'⚠️ Не держи паяльник на площадке больше 3 секунд — перегреешь ESC и выведешь его из строя'},
+  {t:'Подготовь провода мотора',x:'У мотора три провода — обычно чёрный, жёлтый, синий или все чёрные с цветными метками. Снять изоляцию на 5мм, залудить каждый. Длина от мотора до ESC должна быть достаточной чтобы дотянуться с небольшим запасом — 2-3см лишних.',tip:'💡 Порядок подключения проводов мотора к ESC не важен — если мотор крутится не туда поменяешь два провода местами'},
+  {t:'Припаяй провода мотора',x:'Приложи залуженный провод к залуженной площадке ESC. Приложи жало паяльника к месту соединения на 1-2 секунды — провод и площадка спаяются. Убери паяльник, подержи провод ещё секунду. Должен получиться блестящий ровный шов.',w:'⚠️ Матовый шов = холодная пайка. Прогрей дольше или добавь флюс'},
+  {t:'Проверь направление вращения',x:'Подключи аккумулятор (без пропеллеров!). В Betaflight → Motors медленно подними газ каждого мотора до 1100-1200 (или 10-15%). Мотор 1 (перед-право) и мотор 4 (зад-лево) — по часовой CW. Мотор 2 (перед-лево) и мотор 3 (зад-право) — против часовой CCW.',tip:'💡 Если мотор крутится не туда — поменяй местами любые два из трёх проводов мотора'},
+  {t:'Зафикси провода',x:'Аккуратно уложи провода вдоль луча к центру рамы. Зафикси стяжками каждые 3-4см — провод должен лежать плотно к лучу. Стяжки затяни, лишние хвосты обрежь.',w:'⚠️ Свободно болтающийся провод может попасть в пропеллер. Это авария'},
+  {t:'Изолируй оголённые места',x:'Проверь что нигде нет оголённых частей провода кроме мест пайки. Если есть — закрой термоусадкой или изолентой. Карбоновая рама проводит ток — замыкание через раму сожжёт ESC.',w:'⚠️ Карбон проводит ток. Любой оголённый провод касающийся рамы = короткое замыкание'},
+]},
+'p4':{icon:'🧠',title:'Пайка полётного контроллера',sub:'FC, приёмник, сигнальные провода · 6 шагов',steps:[
+  {t:'Изучи распиновку FC',x:'Распиновка — схема расположения контактов на плате. Найди её в документации FC или на сайте производителя. Запомни: VBAT и GND — питание от аккумулятора, M1-M4 или S1-S4 — выходы для сигналов ESC, UART1/2/3 — порты для приёмника и других устройств, 5V — питание периферии (уже стабилизированное), SDA/SCL — I2C для GPS или компаса.',tip:'💡 Сфотографируй распиновку и держи под рукой во время пайки'},
+  {t:'Залуди площадки FC',x:'Нанеси флюс на все площадки которые будешь паять. Залуди их тонким слоем припоя. FC маленький — работай в лупу если нужно. Площадки очень близко друг к другу — следи чтобы припой не соединил соседние площадки (мостик припоя = КЗ).',w:'⚠️ Мостик припоя между соседними площадками = короткое замыкание. Осмотри каждую пайку'},
+  {t:'Подключи ESC сигналы к FC',x:'От каждого ESC идёт тонкий сигнальный провод. ESC1 → M1 на FC, ESC2 → M2, ESC3 → M3, ESC4 → M4. Также GND сигнального разъёма ESC → GND на FC (общая земля). Некоторые ESC имеют трёхконтактный разъём (5V, GND, Signal) — 5V не подключай если FC питает ESC через силовую шину.',w:'⚠️ Порядок моторов критически важен. Смотри схему нумерации моторов в Betaflight для твоей конфигурации рамы'},
+  {t:'Подключи приёмник к FC',x:'Приёмник подключается к UART порту FC через три провода: 5V → 5V FC (питание), GND → GND FC, TX/SBUS → RX нужного UART (смотри документацию FC). Какой именно UART — зависит от FC. Обычно UART1 или UART2.',w:'⚠️ TX приёмника подключается к RX на FC. Не путай — это самая частая ошибка начинающих'},
+  {t:'Подключи питание FC',x:'FC питается от силовой шины через встроенный или внешний BEC. Если FC имеет вход VBAT — подключи напрямую к шине (красный → VBAT, чёрный → GND). Если нет — используй внешний BEC 5V → 5V пин FC.',tip:'💡 Проверь максимальное входное напряжение FC в документации. Большинство поддерживают 2-6S (до 25.2V)'},
+  {t:'Финальная проверка пайки',x:'Возьми лупу и осмотри каждый паяный шов: должен быть блестящим, ровным, без мостиков между соседними контактами. Потяни за каждый провод — ничего не должно отсоединяться. Мультиметром проверь отсутствие замыкания между + и - питания. Только после этого подключай аккумулятор.',w:'⚠️ Первое включение всегда делай готовым быстро отсоединить аккумулятор. Дым = немедленно отключай'},
+]},
+'r1':{icon:'📦',title:'Распаковка и проверка',sub:'Что должно быть в наборе · 4 шага',steps:[
+  {t:'Аккуратно распакуй набор',x:'Достань все компоненты из коробки. Не спеши — некоторые мелкие детали могут быть в маленьких пакетиках. Разложи всё на столе по группам: детали рамы отдельно, электроника отдельно, крепёж (болты, гайки, стяжки) отдельно, модули отдельно.'},
+  {t:'Проверь детали рамы',x:'Нижняя карбоновая пластина — 1шт. Верхняя карбоновая пластина — 1шт. Лучи из PC+ пластика — 4шт. Стойки — 4-8шт. Тапки (жёлтые) — 4шт. Осмотри каждую деталь на предмет трещин и сколов — карбон хрупкий при ударах.',w:'⚠️ Карбон хрупкий при ударе на излом. Не роняй детали на твёрдый пол'},
+  {t:'Проверь электронику',x:'4 мотора EMAX ECO II 2306. 4 ESC или один 4-in-1. Полётный контроллер (FC). Приёмник. FPV камера. Видеопередатчик (VTX). BEC 5V. Raspberry Pi 3 (для приложения). Проверь визуально — нет ли явных повреждений, сломанных разъёмов, вздутых конденсаторов.',tip:'💡 Если чего-то не хватает или есть повреждения — сразу пиши в поддержку vzletquest@mail.ru'},
+  {t:'Проверь крепёж и расходники',x:'Болты М2 (для моторов) — 16шт. Болты М3 (для рамы) — 12шт. Гайки М3 — 8шт. Нейлоновые стойки — 4шт. Стяжки разные — несколько пачек. Фиксатор резьбы (синий Loctite). Двусторонний скотч. Термоусадка разных диаметров.',tip:'💡 Крепёж мелкий — высыпь в отдельные контейнеры или тарелочки чтобы не потерять'},
+]},
+'r2':{icon:'📐',title:'Сборка основной рамы',sub:'Лучи, пластины, стойки — шаг за шагом · 7 шагов',steps:[
+  {t:'Подготовь нижнюю пластину',x:'Положи нижнюю карбоновую пластину на стол. Найди 4 посадочных места для лучей — они обозначены парами отверстий по краям. Определи направление "вперёд" — обычно есть надпись, стрелка или несимметричное расположение отверстий.',tip:'💡 Сфотографируй готовую раму с маркировкой направлений — пригодится при настройке Betaflight'},
+  {t:'Вставь лучи',x:'Вставь каждый луч в своё посадочное место. Лучи входят с небольшим усилием — это нормально, посадка тугая. Конфигурация X: два луча вперёд-в-стороны (углы 45° к оси), два луча назад-в-стороны. Проверь симметрию — расстояние от центра до конца каждого луча должно быть одинаковым.',},
+  {t:'Закрепи лучи болтами',x:'Каждый луч крепится 2 болтами М3. Перед вкручиванием нанеси каплю синего Loctite на каждый болт — он предотвращает самопроизвольное откручивание от вибрации. Затягивай крест-накрест: сначала наживи все 8 болтов, потом затягивай равномерно.',w:'⚠️ Не затягивай болты слишком сильно — карбон хрупкий, можно расслоить'},
+  {t:'Установи стойки',x:'Стойки (нейлоновые или металлические цилиндры с резьбой) соединяют нижнюю и верхнюю пластины. Вкрути 4 стойки в нижнюю пластину через угловые отверстия. Высота стоек определяет пространство для размещения FC и ESC между пластинами.',tip:'💡 Нейлоновые стойки лучше металлических для FC — они поглощают вибрации'},
+  {t:'Установи FC на верхнюю пластину',x:'FC крепится через антивибрационные резиновые втулки — 4 штуки. Пропусти болт через FC → через втулку → в отверстие пластины. Затяни равномерно со всех сторон. FC должен стоять горизонтально — проверь строительным уровнем или приложением.',tip:'💡 Антивибрационные втулки гасят вибрации моторов — без них FC будет "видеть" шум вместо реального движения'},
+  {t:'Закрой раму',x:'Накрой нижнюю пластину с лучами верхней пластиной с FC. Пропусти стойки в отверстия верхней пластины. Накрути гайки М3 на стойки. Затяни равномерно со всех сторон. Рама должна быть абсолютно жёсткой — никаких люфтов, скрипов или качания.',w:'⚠️ Незатянутые болты — причина аварий. Один потерянный болт в полёте = крушение'},
+  {t:'Финальная затяжка и проверка',x:'Пройдись по всем болтам ещё раз. Каждый должен быть затянут с Loctite. Возьми раму двумя руками и попробуй скрутить — абсолютная жёсткость. Потряси — ничего не звенит и не болтается. Проверь что все лучи симметричны.',},
+]},
+'r3':{icon:'🔄',title:'Установка моторов',sub:'Направление вращения, болты, проверка · 5 шагов',steps:[
+  {t:'Определи направление вращения каждого мотора',x:'В X-конфигурации стандартная раскладка Betaflight: Мотор 1 — перед-право — CW (по часовой). Мотор 2 — перед-лево — CCW (против часовой). Мотор 3 — зад-право — CCW. Мотор 4 — зад-лево — CW. CW и CCW моторы физически одинаковые — направление меняется подключением проводов.',tip:'💡 Запомни: диагональные пары вращаются одинаково (1 и 4 — CW, 2 и 3 — CCW)'},
+  {t:'Подготовь отверстия под болты',x:'На конце каждого луча — 4 отверстия под болты М2. Если в них уже нарезана резьба — просто нанеси Loctite на болты. Если отверстия сквозные — понадобятся гайки М2. Нанеси Loctite на каждый болт.',w:'⚠️ Болты мотора — самые маленькие в наборе. Не потеряй их — заведи отдельную тарелочку'},
+  {t:'Установи мотор на луч',x:'Приложи мотор к концу луча снизу. Провода мотора должны выходить в направлении к центру рамы. Вставь 4 болта М2 через луч в мотор. Наживи все 4 не затягивая. Проверь что мотор сидит ровно без наклона. Затяни крест-накрест.',w:'⚠️ Длинные болты могут задеть обмотку мотора внутри. Болт должен быть чуть короче толщины луча + ушко мотора'},
+  {t:'Проверь мотор после установки',x:'Проверни ротор мотора рукой. Должно вращаться легко, плавно, без заеданий и посторонних звуков. Пошевели мотор — не должно быть люфта. Проверь что провода не зажаты болтами и не перегибаются под острым углом.',tip:'💡 Если мотор вращается с трудом — один из болтов задевает обмотку. Замени на более короткий'},
+  {t:'Установи все 4 мотора',x:'Повтори процедуру для всех 4 моторов. После установки всех моторов проверь симметрию: посмотри на раму сверху — моторы должны стоять на одинаковом расстоянии от центра и на одинаковой высоте.',},
+]},
+'r4':{icon:'📡',title:'Укладка проводов',sub:'Аккуратная проводка, безопасность · 4 шага',steps:[
+  {t:'Спланируй маршруты всех проводов',x:'До укладки продумай маршрут каждого провода. Правила: силовые провода (толстые, ESC питание) — по возможности по нижней стороне лучей или под нижней пластиной. Сигнальные (тонкие, ESC→FC, приёмник) — по верхней стороне или через центр. Разделяй силовые и сигнальные — помехи от силовых мешают сигнальным.',tip:'💡 Фото готовых дронов в интернете помогут понять стандартную укладку'},
+  {t:'Уложи провода моторов и ESC',x:'Провода от каждого мотора уложи плотно вдоль луча. Зафикси стяжками каждые 3-4см. Провод должен лежать ровно, без изгибов под острым углом. ESC прикрепи к лучу стяжками или двусторонним скотчем. Сигнальный провод ESC проведи к центру рамы к FC.',},
+  {t:'Проверь зазоры с пропеллерами',x:'Это критически важный шаг. Возьми пропеллер и прикинь его траекторию вращения над каждым лучом. Ни один провод не должен попасть в зону вращения. Минимальный зазор — 10мм. Провода которые могут провиснуть со временем — зафикси дополнительно.',w:'⚠️ Провод в пропеллере = авария. Это не шутка — обрыв провода на скорости и дрон падает'},
+  {t:'Финальная фиксация',x:'Пройдись по всем проводам. Нет свободно болтающихся участков длиннее 2-3см. Все стяжки затянуты и хвосты обрезаны. Провода не натянуты (небольшой запас длины есть). При движении лучей ничего не натягивается. Провода не перегибаются под острым углом.',tip:'💡 Аккуратная укладка проводов = профессиональный вид + надёжность'},
+]},
+'r5':{icon:'🟡',title:'Установка тапок и рельсов',sub:'Защита моторов и база для модулей · 4 шага',steps:[
+  {t:'Познакомься с тапкой',x:'Тапка — жёлтая 3D-печатная деталь из PC+ пластика. Функции: защита мотора снизу при посадке, посадочная опора дрона, рельсы для крепления модулей. На тапке: углубление для мотора снизу, рельсы по боковым сторонам, паз-фиксатор в конце рельсов, отверстия для крепления к лучу.',tip:'💡 Жёлтый цвет — фирменный цвет бренда ВЗЛЁТ. Технически можно напечатать в любом цвете'},
+  {t:'Надень тапку на конец луча',x:'Тапка надевается на конец луча снизу, охватывая мотор. Входит с небольшим усилием — посадка плотная. Должна сидеть без люфта. Ориентация: рельсы смотрят вниз (к земле) чтобы модуль вставлялся снизу при полёте.',w:'⚠️ Неправильная ориентация тапки = модуль не встанет на место'},
+  {t:'Закрепи тапку',x:'Тапка крепится теми же болтами М2 что держат мотор — болты проходят через тапку и луч в мотор. Или отдельными болтами в специальные отверстия. Затяни с Loctite. Тапка должна сидеть абсолютно жёстко — при полёте на неё действуют большие нагрузки.',},
+  {t:'Проверь рельсы и фиксатор',x:'Рельсы должны быть ровными, без облоя (остатков пластика). Вставь в рельсы что-нибудь похожего размера — должно входить плавно. В конце рельсов — углубление для фиксатора. Нажми пальцем где будет выступ фиксатора — почувствуй характерный щелчок.',tip:'💡 Если рельсы тугие — слегка зачисти наждачкой P600. Если совсем не входит — проверь размеры модуля'},
+]},
+'m0':{icon:'🔌',title:'Система подключения модулей',sub:'Pogo pin контакты, питание, сигнал · 4 шага',steps:[
+  {t:'Что такое pogo pin',x:'Pogo pin (пружинный контакт) — разъём в котором один контакт подпружинен. При стыковке двух частей пружина сжимается и обеспечивает надёжный электрический контакт. Широко используется в зарядных устройствах и модульных системах. Достоинства: быстро, надёжно, не нужно ничего вкручивать.',tip:'💡 DJI использует похожую систему для аккумуляторов и аксессуаров — это стандартное решение в индустрии'},
+  {t:'Три контакта системы',x:'"+" (красный провод) — питание 5V от BEC. Серво и WS2812B требуют 5V. "-" (чёрный провод) — земля GND, общий минус всей системы. "S" (жёлтый провод) — сигнальный провод. Для серво модулей — ШИМ сигнал от пина S5 полётного контроллера. Все три контакта соединяются одновременно при вставке модуля.',tip:'💡 Три контакта — минимум необходимый для работы любого модуля с исполнительным механизмом'},
+  {t:'Как выбирается модуль в приложении',x:'Физически все три модуля подключаются к одному и тому же разъёму — они взаимозаменяемы. Разницы в подключении нет. В приложении ты указываешь какой модуль установлен — и приложение показывает нужные кнопки управления. В будущем можно добавить автоопределение через резисторы.'},
+  {t:'Правила безопасного использования',x:'Всегда вставляй и вынимай модули при выключенном дроне или хотя бы при отключённом аккумуляторе. Pogo pin выдерживает тысячи циклов подключения, но горячее подключение (под напряжением) создаёт искры и может повредить ESC. После вставки модуля проверь что разъём соединился — потяни за модуль.',w:'⚠️ Не вставляй и не вынимай модули при включённом аккумуляторе'},
+]},
+'m1':{icon:'📦',title:'Модуль сброса груза',sub:'Корпус, два серво SG90, бомболюк · 8 шагов',steps:[
+  {t:'Изучи состав модуля',x:'Модуль сброса груза включает: корпус из чёрного акрила 3мм (6 деталей — дно, крышка, 4 боковых стенки), две дверцы бомболюка, два сервопривода SG90, четыре рычага (по 2 на каждое серво), две тяги, крепёжные болты М2 (8шт), pogo pin гнездо (3 контакта).'},
+  {t:'Сними защитную плёнку с акрила',x:'Каждая деталь акрила покрыта защитной плёнкой с двух сторон. Сними её с каждой детали перед сборкой. Плёнка снимается ногтем от уголка. Под плёнкой матово-чёрная поверхность с гравировкой.',tip:'💡 Иногда плёнка приклеена сильно — помоги себе скотчем: приклей к уголку плёнки и потяни'},
+  {t:'Собери корпус',x:'Детали акрила соединяются через пазы и выступы — как пазл. Вставь боковые стенки в пазы дна. Конструкция держится без клея за счёт точной лазерной резки. Если что-то не входит — не форси, проверь ориентацию детали.',tip:'💡 Если пазы тугие — слегка зачисти наждачкой P600 по краям. Если совсем не входят — проверь не перепутаны ли детали'},
+  {t:'Установи сервоприводы в нейтральное положение',x:'Перед установкой серво нужно выставить в нейтральное положение (90°). Подключи серво к FC или контроллеру и через Betaflight или тестер выставь сигнал 1500 мкс — это нейтраль. Серво повернётся в среднее положение. Только в этом положении устанавливай рычаги.',w:'⚠️ Серво установленное не в нейтрали даст перекошенные дверцы — исправить потом сложно'},
+  {t:'Установи серво в корпус',x:'Два серво SG90 крепятся симметрично в посадочных местах корпуса. Болты М2 проходят через ушки серво в отверстия корпуса. Затяни аккуратно — пластиковые ушки серво хрупкие, можно сломать если переусердствовать.',w:'⚠️ Не затягивай болты серво слишком сильно — ушки ломаются'},
+  {t:'Установи рычаги и тяги',x:'На ось каждого серво надень рычаг (крестовина или одноплечий рычаг поставляется с серво). Рычаг должен смотреть вертикально вниз при нейтральном положении серво. Закрепи маленьким болтом который идёт с серво. Соедини рычаги с дверцами через тяги.',tip:'💡 Длину тяги регулируй так чтобы дверцы полностью закрывались и открывались на угол 90°'},
+  {t:'Подключи pogo pin разъём',x:'Припаяй провода к pogo pin гнезду: красный (+5V) — питание обоих серво параллельно, чёрный (GND) — земля, жёлтый (Signal) — сигнал на оба серво параллельно. Оба серво получают одинаковый сигнал и двигаются синхронно.',w:'⚠️ Два серво параллельно потребляют до 400мА. Питание бери от BEC а не от пина GPIO'},
+  {t:'Нанеси гравировку и финальная проверка',x:'Если лазерный станок доступен — нанеси гравировку: логотип ВЗЛЁТ + СБРОС ГРУЗА. Режим для акрила 3мм: мощность 60-80%, скорость 15-25%. После сборки вставь модуль в тапку — должен войти плавно и зафиксироваться с щелчком. Подключи к FC и проверь работу через Betaflight или приложение.'},
+]},
+'m2':{icon:'🤏',title:'Модуль захвата предметов',sub:'Механизм зажима, регулировка усилия · 6 шагов',steps:[
+  {t:'Принцип работы механизма',x:'Механизм параллельного зажима: два рычага соединены через общую ось. Серво поворачивает один рычаг, через тягу второй рычаг двигается в противоположную сторону навстречу первому. При включении оба рычага смыкаются и зажимают предмет между губками.',tip:'💡 Похожий принцип используется в промышленных захватах роботов'},
+  {t:'Собери корпус и установи ось',x:'Собери корпус из акрила (аналогично модулю сброса). Установи ось рычагов — металлический или нейлоновый штырь через отверстия в боковых стенках. Ось должна вращаться свободно. Нанеси каплю машинного масла если трётся.',},
+  {t:'Установи рычаги зажима',x:'Надень оба рычага на ось. Они должны свободно вращаться независимо. Убедись что рычаги симметричны — в разжатом состоянии губки открыты одинаково с обеих сторон.',tip:'💡 Ширина раскрытия зависит от длины рычагов — чем длиннее рычаги тем шире открывается'},
+  {t:'Установи серво и соедини с рычагами',x:'Серво SG90 крепится в корпусе (в нейтральном положении). Рычаг серво соединяется тягой с одним из рычагов зажима. Второй рычаг зажима соединяется тягой с первым рычагом — они связаны. При повороте серво оба рычага двигаются.',w:'⚠️ Нейтраль серво (90°) = разжатое состояние зажима. Проверь до закрытия корпуса'},
+  {t:'Отрегулируй усилие и ход',x:'Длина тяги определяет усилие захвата. Короче тяга = сильнее зажим = больше нагрузка на серво. Длиннее = слабее зажим но серво не перегревается. Цель: зажим уверенно держит предмет весом 50-150г, но серво не греется при удержании более 30 секунд.',w:'⚠️ Перегруженное серво SG90 греется, теряет мощность и быстро ломается'},
+  {t:'Подключи и протестируй',x:'Подключи pogo pin (аналогично модулю сброса — одно серво). Проверь в приложении: "Разжать" → зажим открыт, "Зажать" → зажим закрыт. Попробуй взять мячик для пинг-понга — должен держаться в воздухе без падения.',},
+]},
+'m3':{icon:'💡',title:'Модуль подсветки WS2812B',sub:'Адресная RGB лента, подключение · 5 шагов',steps:[
+  {t:'Что такое WS2812B',x:'WS2812B — адресная RGB светодиодная лента. "Адресная" = каждый светодиод (LED) управляется отдельно по одному сигнальному проводу. Внутри каждого светодиода встроен маленький чип который декодирует команду. Это позволяет делать любые световые эффекты — радугу, бегущие огни, пульсацию.',tip:'💡 Те же светодиоды используются в компьютерных корпусах с RGB подсветкой'},
+  {t:'Подготовь планку и сними плёнку с акрила',x:'Планка из чёрного акрила — основа для ленты. Сними плёнку с обеих сторон. Поверхность должна быть абсолютно чистой и сухой — любая пыль или жир под лентой ослабит клей. Если нужна гравировка (логотип Взлёт) — сделай её сейчас, до наклейки ленты.',tip:'💡 Обезжирь поверхность спиртом перед наклейкой ленты — так клей держит лучше'},
+  {t:'Наклей ленту на планку',x:'На обратной стороне ленты — 3M клей. Сними защитную бумагу постепенно — снимай по 10-15см и сразу приклеивай, не давая клею касаться воздуха долго. Стрела на ленте (→ или надпись DIN) должна указывать в сторону разъёма — туда откуда приходит сигнал. Прижми ленту по всей длине.',w:'⚠️ Не гни ленту в месте светодиодов — они хрупкие. Гнуть только в местах соединений между светодиодами'},
+  {t:'Припаяй провода и разъём',x:'На ленте три контактных площадки: 5V (красный), GND (белый или чёрный), DIN (зелёный). Припаяй провода к площадкам и к pogo pin гнезду: красный → "+", чёрный → "-", зелёный → "S".',w:'⚠️ Строго соблюдай полярность 5V и GND. Перепутать = сгорит первый светодиод и возможно вся лента'},
+  {t:'Проверь работу',x:'Подключи модуль к дрону. В приложении нажми "Включить". Все светодиоды должны загореться жёлтым (фирменный цвет ВЗЛЁТ #e8ff00). Если не горят первые несколько — проверь пайку DIN. Если горят неправильным цветом — проверь порядок GBR/RGB в настройках. Если мигают хаотично — проблема с питанием 5V.',tip:'💡 WS2812B требует стабильное 5V. Если питание нестабильное — добавь конденсатор 100-1000мкФ между 5V и GND'},
+]},
+'s1':{icon:'💻',title:'Betaflight — установка и запуск',sub:'Первое подключение FC · 6 шагов',steps:[
+  {t:'Скачай Betaflight Configurator',x:'Зайди на github.com/betaflight/betaflight-configurator → раздел Releases → скачай файл для своей ОС: Windows: betaflight-configurator-installer_X.X.X_win64-installer.exe. Mac: betaflight-configurator_X.X.X_macOS.dmg. Linux: betaflight-configurator_X.X.X_linux64.AppImage. Установи как обычную программу.',tip:'💡 Версия 10.9.0 и новее — рекомендовано. Старые версии не поддерживают новые FC'},
+  {t:'Подключи FC к компьютеру',x:'Подключи USB-C кабель к полётному контроллеру. Именно к FC — не к ESC, не к камере. При подключении должны загореться светодиоды на FC. Запусти Betaflight Configurator. В верхней части выбери COM порт из выпадающего списка и нажми зелёную кнопку Connect.',w:'⚠️ Если COM портов нет в списке — нужны драйверы. Смотри следующий шаг'},
+  {t:'Установи драйверы если нужно',x:'Windows часто не имеет нужных драйверов. Скачай Zadig (zadig.akeo.ie). Запусти от имени администратора. Options → List All Devices → в списке найди свой FC (обычно STM32 Bootloader или название FC). Выбери драйвер WinUSB → Install Driver. После установки перезапусти Betaflight.',tip:'💡 Если FC использует чип CP210x или CH340 — скачай драйвер от производителя чипа с их сайта'},
+  {t:'Первое подключение и проверка',x:'После успешного подключения увидишь: 3D модель дрона в центре, вкладки слева (Setup, Ports, Configuration...), внизу консоль. Наклони FC — 3D модель должна повторять движение в реальном времени. Это значит гироскоп работает.',tip:'💡 Во время работы с Betaflight через USB аккумулятор подключать не нужно — но моторы тестировать только с аккумулятором'},
+  {t:'Проверь и при необходимости обнови прошивку',x:'Setup → вверху указана текущая версия Betaflight и целевая плата (Target). Если версия устарела: Firmware Flasher → выбери Target (Board) → в списке версий выбери последний стабильный релиз → Load Firmware Online → Flash Firmware. После прошивки все настройки сбросятся и придётся настраивать заново.',w:'⚠️ Не отключай USB во время прошивки. Прерванная прошивка = заблокированный FC'},
+  {t:'Базовая конфигурация после первого запуска',x:'Configuration: ESC/Motor Features — выбери тип ESC протокола (DSHOT300 или DSHOT600 для современных ESC). Mixer → Quad X. Gyro → 8kHz если FC поддерживает. PID Loop — 4kHz. Receiver → Serial-based receiver. Ports → на нужном UART включи Serial RX. Сохрани и перезагрузи.',},
+]},
+'s2':{icon:'📻',title:'Настройка приёмника и пульта',sub:'Привязка, SBUS, CRSF, каналы · 5 шагов',steps:[
+  {t:'Определи протокол',x:'RadioMaster Pocket с ELRS (ExpressLRS) приёмником — используй CRSF. Это современный протокол: частота обновления 500Гц (vs 100Гц у SBUS), встроенная телеметрия, малая задержка. FrSky приёмник — SBUS или F.Port. FlySky — iBUS. Spektrum — SPEKSAT или DSM.',tip:'💡 CRSF лучше по всем параметрам если твой пульт и приёмник его поддерживают'},
+  {t:'Привяжи приёмник к пульту (Bind)',x:'Bind — процедура "знакомства" пульта и приёмника. Для ELRS: в пульте зайди ExpressLRS → Binding Phrase → введи уникальную фразу (например "vzlet2025"). В приёмнике через прошивальщик ELRS Configurator установи такую же фразу. Они автоматически привяжутся. Для обычных протоколов: зажми кнопку Bind на приёмнике при включении, потом на пульте нажми Bind.',tip:'💡 Binding Phrase ELRS удобнее обычного bind — не нужно синхронизировать нажатия кнопок'},
+  {t:'Настрой Betaflight для приёмника',x:'Configuration → Receiver → RC Receiver Type: Serial-based receiver (SBUS, CRSF, IBUS). Provider: выбери свой протокол. Ports → найди UART к которому подключён приёмник → включи Serial RX. Сохрани и перезагрузи. После перезагрузки зайди в Receiver tab.',},
+  {t:'Проверь и настрой каналы',x:'Receiver tab: двигай стики пульта — должны двигаться полосы каналов. Throttle (газ) — левый стик вверх-вниз (Mode 2). Roll (крен) — правый стик влево-вправо. Pitch (тангаж) — правый стик вверх-вниз. Yaw (рыскание) — левый стик влево-вправо. Значения: минимум 1000, центр 1500, максимум 2000.',w:'⚠️ Если каналы перепутаны — в настройках пульта поменяй порядок каналов или используй Channel Map в Betaflight'},
+  {t:'Настрой AUX каналы для модулей',x:'AUX каналы — это тумблеры и переключатели на пульте. AUX1 (CH5) — обычно Arming (включение моторов). AUX2 (CH6) — Flight Mode. AUX3 (CH7) — для управления серво модулей. Назначь нужные тумблеры на пульте на AUX3 в меню пульта. Проверь в Receiver tab что AUX3 двигается при переключении тумблера.',tip:'💡 Нарисуй схему: какой тумблер какой канал — потом легче настраивать Modes в Betaflight'},
+]},
+'s3':{icon:'🕹️',title:'Настройка серво модулей в Betaflight',sub:'SERVO_TILT, диапазон, режимы · 5 шагов',steps:[
+  {t:'Включи функцию SERVO_TILT',x:'Configuration → прокрути вниз до Other Features → найди SERVO_TILT → поставь галочку → кнопка Save and Reboot внизу. После перезагрузки FC появится новая вкладка Servo в меню слева. Это активирует поддержку серво выходов на FC.',tip:'💡 Без SERVO_TILT пин S5 будет молчать даже если правильно всё настроить'},
+  {t:'Настрой параметры серво',x:'Servo tab → Servo 0 (первый серво выход, соответствует S5 пину) → Min: 1000 мкс (закрыто), Mid: 1500 мкс (нейтраль), Max: 2000 мкс (открыто), Rate: 100%. Галочка Reverse — меняет направление если люк открывается в обратную сторону. Save.',tip:'💡 Если серво дёргается при включении — добавь небольшой deadband (5-10) в настройках серво'},
+  {t:'Создай режим (Mode) для управления',x:'Modes tab → Add Range → выбери SERVO1 в выпадающем списке → в поле AUX выбери канал (AUX3 если настроил по предыдущему шагу) → двигай тумблер на пульте → зелёная полоска будет показывать текущее значение → установи диапазон чтобы он охватывал всё движение тумблера → Save.',},
+  {t:'Проверь работу в Betaflight',x:'Подключи серво к S5 пину FC (5V, GND, Signal). В Betaflight Motors tab → внизу есть полоска Servo — двигай тумблер на пульте. Полоска должна двигаться. Серво физически должно поворачиваться. Если серво не двигается — проверь подключение.',w:'⚠️ Тестируй серво всегда без пропеллеров на дроне'},
+  {t:'Настрой оба серво модуля сброса',x:'Оба серво в модуле сброса подключены параллельно к одному S5 пину — они получают одинаковый сигнал. Если одно серво идёт не туда — поменяй два провода местами на этом серво (физически на его разъёме). Не меняй в Betaflight — это изменит оба серво одновременно.',},
+]},
+'s4':{icon:'⚖️',title:'Калибровка и первые тесты',sub:'Акселерометр, гироскоп, проверка · 4 шага',steps:[
+  {t:'Откалибруй акселерометр',x:'Акселерометр определяет ориентацию дрона в пространстве (горизонт). Если он не откалиброван — дрон будет думать что наклонён когда стоит ровно. Найди идеально ровную горизонтальную поверхность. Положи на неё дрон. Setup → Calibrate Accelerometer → жди 3-5 секунд не двигая дрон.',tip:'💡 Проверь горизонтальность поверхности уровнем или приложением на телефоне — даже 1° отклонения влияет на стабилизацию'},
+  {t:'Проверь гироскоп',x:'Гироскоп измеряет угловую скорость — как быстро дрон поворачивается. Setup → Calibrate Gyroscope. Дрон должен лежать абсолютно неподвижно несколько секунд. После калибровки наклони FC → 3D модель на экране Betaflight должна точно повторять движение без задержки и без ложного дрейфа.',tip:'💡 Гироскоп автоматически калибруется при каждом включении если дрон стоит неподвижно'},
+  {t:'Тест моторов без пропеллеров',x:'КРИТИЧЕСКИ ВАЖНО: сними все пропеллеры! Motors tab → ползунок Master — медленно подними до 1100-1150. Все 4 мотора должны начать вращаться одновременно. Проверь направление каждого — 1 и 4 по часовой, 2 и 3 против. Послушай звук — должен быть ровный гул без треска.',w:'⚠️ Никаких пропеллеров при тестировании! Пропеллер на скорости = серьёзная травма'},
+  {t:'Проверь стабилизацию',x:'С правильно откалиброванным FC: наклони дрон вперёд → моторы сзади должны ускориться (FC пытается выровнять). Наклони вправо → левые моторы ускорятся. Это называется угловой режим (Angle Mode). Если реакция обратная — проверь правильность расположения FC (стрелка на FC должна смотреть вперёд).',},
+]},
+'s5':{icon:'🚁',title:'Проверки перед первым полётом',sub:'Безопасность, чеклист, взлёт · 7 шагов',steps:[
+  {t:'Выбери место для первого полёта',x:'Открытое пространство минимум 20×20 метров свободной площадки. Нет людей в радиусе 15 метров. Нет деревьев, столбов, проводов, строений рядом. Ровная трава или асфальт для взлёта. Ветер не сильнее 3-4 м/с — лист бумаги слегка шевелится.',w:'⚠️ Первый полёт только на улице. Никогда не в помещении — дрон непредсказуем пока не настроен'},
+  {t:'Предполётный чеклист',x:'Проверь каждый пункт перед полётом: ✓ Все пропеллеры правильно установлены и затянуты. ✓ Все болты рамы затянуты с Loctite. ✓ Ни один провод не торчит и не свисает. ✓ Аккумулятор полностью заряжен (4.2V × 4 = 16.8V для 4S). ✓ Пульт включён. ✓ Betaflight показывает нормальные показания. ✓ Режим полёта — Angle (Stabilize).',tip:'💡 Распечатай этот список. Используй его перед каждым полётом — профессиональные пилоты так и делают'},
+  {t:'Правильная установка пропеллеров',x:'CW пропеллеры (с надписью CW или без пометки) — на CW моторы (1 и 4). CCW пропеллеры (с надписью CCW или R) — на CCW моторы (2 и 3). Гайки: на CW моторе — гайка с обычной правой резьбой, на CCW моторе — гайка с левой резьбой. Затяни ключом — не слишком туго.',w:'⚠️ Перепутанные пропеллеры = дрон не взлетит или перевернётся при взлёте'},
+  {t:'Включи систему',x:'Порядок включения важен: сначала включи пульт (дождись инициализации), потом подключи аккумулятор к дрону. Дождись звукового сигнала FC (если есть зуммер) — сначала инициализация (несколько тонов), потом длинный тон — дрон готов к вооружению. Убедись что газ на минимуме.',tip:'💡 Никогда не подключай аккумулятор без включённого пульта — FC может arm при случайном сигнале'},
+  {t:'Вооружи дрон (Arm)',x:'Arm — включение моторов. Стандартная процедура: газ вниз + руль вправо, держи 2 секунды. Или тумблер AUX1 если настроен. После вооружения: зуммер пищит, светодиоды меняют режим мигания, моторы начинают медленно вращаться (idle). ОСТОРОЖНО — пропеллеры вращаются!',w:'⚠️ После вооружения не подходи к дрону. Держи пульт в руках. Будь готов немедленно снять газ'},
+  {t:'Первый взлёт — очень плавно',x:'Встань за дроном (нос дрона от тебя). Плавно и медленно двигай левый стик вверх. Дрон оторвётся от земли при ~40-50% газа. Зависни на высоте 50-100см. Не трогай другие стики — просто держи дрон в воздухе и наблюдай. Если сильно тянет в одну сторону — немедленно сади и проверь настройки.',tip:'💡 Первый полёт — 1-2 минуты. Цель: почувствовать как дрон реагирует на управление, ничего больше'},
+  {t:'Посадка и дизарм',x:'Плавно уменьшай газ — дрон начнёт снижаться. Когда коснётся земли — газ на ноль, держи стик внизу. Дизарм: газ вниз + руль влево 2 секунды, или тумблер AUX1. Убедись что моторы полностью остановились. Только после полной остановки подходи к дрону и отключай аккумулятор.',w:'⚠️ Всегда дизармь дрон до того как к нему подойти. Случайное нажатие газа = серьёзная травма'},
+]},
+};
+
+// ===== STATE =====
+// ===== STATE =====
+const S = {
+  cur: 'home', prev: [], achDone: new Set(['first']),
+  modUsed: new Set(), modSwitched: 0,
+  sbros: 0, zahvat: 0, appTime: 0,
+  guideOpen: false, videoOpen: false, statsOpen: false, profileOpen: false,
+  curMod: null
+};
+
+// ===== SPLASH =====
+function startApp() {
+  const sp = document.getElementById('splash');
+  sp.style.animation = 'fadeOut 0.4s forwards';
+  setTimeout(() => { sp.style.display = 'none'; }, 400);
+  const app = document.getElementById('app');
+  app.classList.add('visible');
+}
+
+// ===== NAVIGATION =====
+function nav(id) {
+  const prev = S.cur;
+  S.prev.push(prev);
+  S.cur = id;
+  // hide all screens
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  // show target
+  const el = document.getElementById('s-' + id);
+  el.classList.add('active', 'screen-enter');
+  setTimeout(() => el.classList.remove('screen-enter'), 300);
+  // nav buttons
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  const nb = document.getElementById('nb-' + id);
+  if (nb) nb.classList.add('active');
+  // topbar
+  updateTopbar(id);
+  // achievements
+  if (id === 'guide' && !S.guideOpen) { S.guideOpen = true; unlock('guide'); }
+  if (id === 'video' && !S.videoOpen) { S.videoOpen = true; unlock('video'); }
+  if (id === 'stats' && !S.statsOpen) { S.statsOpen = true; unlock('stats'); }
+  if (id === 'profile' && !S.profileOpen) { S.profileOpen = true; unlock('profile'); }
+  document.getElementById('content').scrollTop = 0;
+}
+
+function goBack() {
+  if (S.prev.length === 0) return;
+  const prev = S.prev.pop();
+  S.cur = prev;
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById('s-' + prev);
+  el.classList.add('active', 'screen-back');
+  setTimeout(() => el.classList.remove('screen-back'), 300);
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  const nb = document.getElementById('nb-' + prev);
+  if (nb) nb.classList.add('active');
+  updateTopbar(prev);
+  document.getElementById('content').scrollTop = 0;
+}
+
+function updateTopbar(id) {
+  const logo = document.getElementById('tbar-logo');
+  const title = document.getElementById('tbar-title');
+  const back = document.getElementById('back-btn');
+  const noBack = ['home','guide','video','stats','ach'];
+  if (noBack.includes(id)) {
+    back.classList.remove('show');
+    logo.style.display = 'block';
+    title.style.display = 'none';
+  } else {
+    back.classList.add('show');
+    logo.style.display = 'none';
+    title.style.display = 'block';
+    const titles = {
+      'guide-detail': 'Инструкция',
+      'profile': 'Профиль'
+    };
+    title.textContent = titles[id] || '';
+  }
+}
+
+function openGuide(id) {
+  const g = guides[id];
+  if (!g) return;
+  document.getElementById('gd-ico').textContent = g.icon;
+  document.getElementById('gd-title').textContent = g.title;
+  document.getElementById('gd-sub').textContent = g.sub;
+  document.getElementById('gd-steps').innerHTML = g.steps.map((s,i) => `
+    <div class="gstep">
+      <div class="gstep-n">${i+1}</div>
+      <div class="gstep-b">
+        <div class="gstep-t">${s.t}</div>
+        <div class="gstep-x">${s.x}</div>
+        ${s.w ? `<div class="gstep-w">${s.w}</div>` : ''}
+        ${s.tip ? `<div class="gstep-tip">${s.tip}</div>` : ''}
+      </div>
+    </div>`).join('');
+  nav('guide-detail');
+}
+
+// ===== MODULE CONTROL =====
+function selMod(m) {
+  if (S.curMod && S.curMod !== m) { S.modSwitched++; if (S.modSwitched >= 1) unlock('switch'); }
+  S.curMod = m;
+  document.querySelectorAll('.mod-card').forEach(c => c.classList.remove('active'));
+  document.getElementById('mc-' + m).classList.add('active');
+  document.getElementById('ctrl-ph').style.display = 'none';
+  document.querySelectorAll('.ctrl-box').forEach(b => b.classList.remove('active'));
+  document.getElementById('cb-' + m).classList.add('active');
+}
+
+function act(mod, action) {
+  if (mod === 'sbros') {
+    const dot = document.getElementById('sd-s');
+    const sp = document.getElementById('ss-s');
+    if (action === 'open') {
+      dot.classList.add('on'); sp.textContent = 'Открыто';
+      toast('▼ Люк открыт');
+      S.sbros++; document.getElementById('st-sb').textContent = S.sbros;
+      S.modUsed.add('sbros'); unlock('sbros');
+    } else { dot.classList.remove('on'); sp.textContent = 'Закрыто'; toast('▲ Люк закрыт'); }
+  }
+  if (mod === 'zahvat') {
+    const dot = document.getElementById('sd-z');
+    const sp = document.getElementById('ss-z');
+    if (action === 'open') {
+      dot.classList.add('on'); sp.textContent = 'Разжат';
+      toast('↔ Разжат');
+      S.zahvat++; document.getElementById('st-zh').textContent = S.zahvat;
+      S.modUsed.add('zahvat'); unlock('zahvat');
+    } else { dot.classList.remove('on'); sp.textContent = 'Зажат'; toast('↕ Зажат'); }
+  }
+  if (mod === 'svet') {
+    const dot = document.getElementById('sd-l');
+    const sp = document.getElementById('ss-l');
+    if (action === 'on') {
+      dot.classList.add('on'); sp.textContent = 'Включена';
+      toast('💡 Подсветка включена');
+      S.modUsed.add('svet'); unlock('svet');
+    } else { dot.classList.remove('on'); sp.textContent = 'Выключена'; toast('○ Выключена'); }
+  }
+  if (S.modUsed.size >= 3) unlock('allmods');
+  updateStats();
+}
+
+// ===== ACHIEVEMENTS =====
+function unlock(id) {
+  if (S.achDone.has(id)) return;
+  S.achDone.add(id);
+  const el = document.getElementById('a-' + id);
+  if (el) {
+    el.classList.add('done');
+    const lock = el.querySelector('.alock');
+    if (lock) lock.innerHTML = '<div class="abadge">✓ Получено</div>';
+  }
+  updateStats();
+  toast('🏆 Новое достижение!');
+}
+
+function updateStats() {
+  const c = S.achDone.size;
+  document.getElementById('ach-count').textContent = c + ' из 14 открыто';
+  document.getElementById('ach-sub').textContent = c + ' из 14';
+  document.getElementById('st-ach').textContent = c;
+  document.getElementById('ps-ach').textContent = c;
+  document.getElementById('ps-mods').textContent = S.modUsed.size;
+  document.getElementById('ps-time').textContent = Math.floor(S.appTime / 60);
+  document.getElementById('st-time').textContent = Math.floor(S.appTime / 60);
+}
+
+// ===== TIMER =====
+setInterval(() => {
+  S.appTime++;
+  const m = Math.floor(S.appTime / 60);
+  document.getElementById('st-time').textContent = m;
+  document.getElementById('ps-time').textContent = m;
+  if (m >= 10) unlock('10m');
+  if (m >= 60) unlock('1h');
+  if (m >= 300) unlock('5h');
+  if (m >= 600) unlock('10h');
+}, 1000);
+
+// ===== TELEMETRY =====
+setInterval(() => {
+  document.getElementById('t-alt').textContent = Math.floor(Math.random() * 60);
+  document.getElementById('t-tmp').textContent = 22 + Math.floor(Math.random() * 5);
+}, 2500);
+
+// ===== TOAST =====
+function toast(t) {
+  const el = document.getElementById('toast-el');
+  el.textContent = t;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 1800);
+}
+
+updateStats();
+</script>
+</body>
+</html>
